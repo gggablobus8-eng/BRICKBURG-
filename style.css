@@ -1,0 +1,74 @@
+/* Brickburg: one stylesheet, no CSS variables or flexbox, so older browsers cope. */
+body{margin:0;background:#fff;color:#111;font:12px/1.45 Verdana,Geneva,sans-serif}
+#wrap{max-width:850px;margin:0 auto;padding:0 8px 30px}
+a{color:#0b3fb0;text-decoration:none}
+a:hover{text-decoration:underline}
+img{border:0}
+input,textarea,button{font:12px Verdana,Geneva,sans-serif}
+input.text,textarea{border:1px solid #7f9db9;padding:4px;background:#fff;color:#111}
+textarea{width:97%}
+p{margin:8px 0}
+
+#banner{border:1px solid #223;border-bottom:0;background:#fff}
+#banner img{display:block;width:100%;height:auto}
+#nav{background:#6e99c9;border:1px solid #223;border-top:0;text-align:center;font:bold 17px "Comic Sans MS",cursive;color:#fff;padding:3px}
+#nav a{color:#fff;padding:0 12px}
+
+#cols{width:100%;border-collapse:collapse;margin-top:14px}
+#cols td#side{width:185px;padding:0 16px 0 0;vertical-align:top;border:0;background:none}
+#cols td#main{padding:0;vertical-align:top;border:0;background:none}
+
+.box{border:1px solid #3b4fa8;background:#eef2fb;margin-bottom:12px}
+.box h3{margin:0;background:#4a5cab url(images/boxhead.png) repeat-x;color:#fff;font-size:11px;padding:5px 8px}
+.box .in{padding:8px}
+.login{border:1px solid #222;background:#eee}
+.login h3{background:#ccc;color:#444;border-bottom:1px solid #333;font-weight:normal;font-size:12px;letter-spacing:1px}
+.login label{font:bold 13px "Comic Sans MS",cursive}
+.login input.text{border:2px dashed #777;width:150px;margin-bottom:6px}
+.login .btn{background:#fff;border:1px solid #888;padding:4px 14px}
+.center{text-align:center}
+
+#tools{text-align:right;margin-bottom:6px}
+#tools img{vertical-align:middle}
+
+table.grid{width:100%;border-collapse:collapse;border:1px solid #3b4fa8}
+table.grid th{background:#4a5cab url(images/bar.png) repeat-x;color:#fff;font-size:11px;padding:7px;border:1px solid #c4cde8}
+table.grid td{border:1px solid #c4cde8;padding:7px 8px;vertical-align:top;background:#fff}
+table.grid tr.cat td{background:#d5dcf2 url(images/cat.png) repeat-x;font-weight:bold;color:#3b4fa8}
+table.grid td.n{text-align:center;width:58px;background:#eef2fb}
+table.grid td.last{width:140px;font-size:10px;background:#eef2fb}
+table.grid td.ico{width:34px;text-align:center}
+table.grid td.poster{width:145px;background:#eef2fb}
+
+.sm{font-size:10px;color:#666}
+.msg{margin:8px 0;word-wrap:break-word;overflow-wrap:anywhere}
+.acts{text-align:right;font-size:10px}
+.acts form{display:inline}
+.acts .linkbtn{border:0;background:none;color:#0b3fb0;cursor:pointer;font-size:10px;padding:0 0 0 8px}
+.form{border:1px solid #3b4fa8;background:#eef2fb;padding:10px;margin-top:10px}
+.pick{display:inline-block;text-align:center;border:2px solid #c4cde8;background:#fff;padding:3px;margin:0 6px 6px 0}
+.pick img{width:52px;height:52px;display:block;margin:0 auto}
+.on{border-color:#f28c13;background:#fff3df}
+.skin{width:96px;height:96px;display:block;margin:5px 0}
+.mini{width:56px;height:56px}
+.memb{display:inline-block;vertical-align:top;border:1px solid #c4cde8;background:#eef2fb;padding:8px;width:130px;text-align:center;margin:0 8px 8px 0}
+.memb img{width:80px;height:80px}
+.note{margin-top:8px;padding:6px 10px;border:1px solid #c9a227;background:#fff8d6}
+.err{color:#b00000;font-weight:bold}
+#foot{text-align:center;color:#666;font-size:10px;margin-top:22px;border-top:1px solid #c4cde8;padding-top:8px}
+
+#cardhead{margin:8px 0 0;padding:7px 8px;background:#4a5cab url(images/bar.png) repeat-x;color:#fff;font-size:11px}
+#cardhead + .form{margin-top:0}
+.pick,.memb{background:#fff url(images/card.png) repeat-x left bottom}
+.pick{width:68px;height:68px}
+.pick.on{border-color:#f28c13;box-shadow:0 0 0 2px #ffd9a0}
+.box .in{background:#ddeeff}
+.login .in{background:#eee}
+
+@media screen and (max-width:700px){
+ #banner img{height:56px;object-fit:cover}
+ #cols,#cols tbody,#cols tr,#cols td#side,#cols td#main{display:block;width:auto;padding:0}
+ td.last,td.hide,th.hide{display:none}
+ table.grid td.poster{width:100px}
+ .skin{width:72px;height:72px}
+}
