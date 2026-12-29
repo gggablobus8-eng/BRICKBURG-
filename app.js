@@ -24,7 +24,14 @@ let S={threads:{},posts:{},members:{},notice:'',locked:false},loaded=false,seen=
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)L=Object.assign(L,s)}catch(e){}
 const note=t=>{$('#note').innerHTML=t?'<div class="note">'+esc(t)+'</div>':''};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(L));note('')}catch(e){note('Your browser would not save that, so it will be gone when you close the page.')}};
-const all=c=>SHARED?S[c]:Object.assign({},EX[c],L[c]);
+/* Posts published in posts.txt (in the same folder as index.html) are shown to every visitor. */
+let PUB={threads:{},posts:{},members:{}};
+const all=c=>{
+  if(SHARED)return S[c];
+  const o=Object.assign({},EX[c],PUB[c],L[c]);
+  Object.keys(L.gone||{}).forEach(id=>{delete o[id]});
+  return o;
+};
 const member=k=>all('members')[k]||{name:'Guest',skin:'preset:kid-red'};
 const me=()=>L.me?L.members[L.me]:null;
 const mine=p=>SHARED?!!p.mine:p.by===L.me;
@@ -57,7 +64,9 @@ function addPost(forum,thread,title,body){
 }
 function removePost(pid,t){
   if(SHARED)return rpc('bb_delete',{p_post:pid,p_token:token()}).then(r=>r.error?r:pull().then(()=>r)).catch(()=>({error:DOWN}));
-  if(t.ps[0].id===pid){t.ps.forEach(x=>{delete L.posts[x.id]});delete L.threads[t.id]}else delete L.posts[pid];
+  L.gone=L.gone||{};   // remembered, so a published copy does not come back
+  if(t.ps[0].id===pid){t.ps.forEach(x=>{delete L.posts[x.id];L.gone[x.id]=1});delete L.threads[t.id];L.gone[t.id]=1}
+  else{delete L.posts[pid];L.gone[pid]=1}
   save();return Promise.resolve({});
 }
 const nm=k=>esc(member(k).name);
@@ -96,7 +105,10 @@ function home(){
   CATS.map(c=>'<tr class="cat"><td colspan="5">'+c[0]+'</td></tr>'+c[1].map(f=>{
     const ts=d.filter(t=>t.forum===f[0]),ps=ts.reduce((a,t)=>a.concat(t.ps),[]).sort((a,b)=>b.at-a.at);
     return '<tr>'+folder+'<td><a href="#forum-'+f[0]+'"><b>'+f[1]+'</b></a><br />'+f[2]+'</td><td class="n hide">'+ts.length+'</td><td class="n hide">'+ps.length+'</td><td class="last">'+lastCell(ps[0])+'</td></tr>';
-  }).join('')).join('')+'</table><p class="sm">'+(SHARED?'Shared board':'Saved on this device')+'</p>';
+  }).join('')).join('')+'</table><p class="sm">'+(SHARED?'Shared board':'Saved on this device')+'</p>'+
+  '<p><input type="button" id="savetxt" value="Save posts.txt" /> <input type="button" id="savepdf" value="Save posts.pdf" /></p>';
+  $('#savetxt').onclick=()=>download('posts.txt',new Blob([asText()],{type:'text/plain;charset=utf-8'}));
+  $('#savepdf').onclick=()=>download('posts.pdf',new Blob([asPdf(asText(true))],{type:'application/pdf'}));
 }
 
 function forum(f){
@@ -180,6 +192,62 @@ function search(){
   view.innerHTML=crumbs(' &raquo; Search')+(w?'<p>'+hits.length+' thread(s) matching "'+esc(query)+'"</p>'+hits.map(t=>'<p><a href="#thread-'+esc(t.id)+'">'+esc(t.title)+'</a> <span class="sm">in '+FORUM[t.forum]+'</span></p>').join(''):'<p>Type some words in the search box and press Search.</p>');
 }
 
+/* ---------- saving to files ---------- */
+const MARK='### FORUM DATA (keep this line and the next one) ###';
+function asText(plain){
+  const out=['BRICKBURG FORUMS - ALL POSTS',''],keep={threads:{},posts:{},members:{}};
+  data().filter(t=>t.ps.some(p=>p.id.indexOf('ex')!==0)).sort((a,b)=>a.at-b.at).forEach(t=>{
+    out.push('=== '+t.title+'  ['+FORUM[t.forum]+'] ===');
+    keep.threads[t.id]={forum:t.forum,title:t.title,by:t.by,at:t.at};
+    t.ps.forEach(p=>{
+      out.push('',member(p.by).name+' - '+new Date(p.at).toLocaleString('en-US'),p.body);
+      keep.posts[p.id]={t:p.t,by:p.by,at:p.at,body:p.body};
+      keep.members[p.by]={name:member(p.by).name,skin:member(p.by).skin};
+    });
+    out.push('');
+  });
+  if(!Object.keys(keep.posts).length)out.push('No posts yet.');
+  if(!plain)out.push('',MARK,JSON.stringify(keep));
+  return out.join('\n');
+}
+/* A small PDF writer: Courier, 85 letters a line, 55 lines a page. */
+function asPdf(text){
+  const lines=[];
+  text.split('\n').forEach(l=>{
+    l=l.replace(/[^\x20-\x7e\xa0-\xff]/g,'?');
+    do{let n=l.length>85?l.lastIndexOf(' ',85):l.length;if(n<1)n=85;lines.push(l.slice(0,n));l=l.slice(n).replace(/^ /,'')}while(l);
+  });
+  const pages=[];for(let i=0;i<lines.length;i+=55)pages.push(lines.slice(i,i+55));
+  const obj=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>'];
+  const kids=pages.map(pg=>{
+    const body='BT /F1 10 Tf 13 TL 50 750 Td\n'+pg.map(l=>'('+l.replace(/[\\()]/g,'\\$&')+') Tj T*').join('\n')+'\nET';
+    obj.push('<< /Length '+body.length+' >>\nstream\n'+body+'\nendstream');
+    obj.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents '+obj.length+' 0 R >>');
+    return obj.length+' 0 R';
+  });
+  obj[1]='<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+kids.length+' >>';
+  let pdf='%PDF-1.4\n';
+  const at=obj.map((o,i)=>{const here=pdf.length;pdf+=(i+1)+' 0 obj\n'+o+'\nendobj\n';return here});
+  const xref=pdf.length;
+  pdf+='xref\n0 '+(obj.length+1)+'\n0000000000 65535 f \n'+at.map(n=>('000000000'+n).slice(-10)+' 00000 n \n').join('')+
+    'trailer\n<< /Size '+(obj.length+1)+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+  return Uint8Array.from(pdf,c=>c.charCodeAt(0));
+}
+function download(name,blob){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function loadPublished(){
+  return fetch('posts.txt',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(text=>{
+    const i=text.lastIndexOf(MARK);if(i<0)return;
+    const d=JSON.parse(text.slice(i+MARK.length).trim()),ok=id=>/^[a-z0-9]+$/i.test(id);
+    Object.keys(d.members).forEach(k=>{if(ok(k))PUB.members[k]={name:String(d.members[k].name),skin:String(d.members[k].skin)}});
+    Object.keys(d.threads).forEach(k=>{const t=d.threads[k];if(ok(k)&&Object.prototype.hasOwnProperty.call(FORUM,t.forum))PUB.threads[k]={forum:t.forum,title:String(t.title),by:t.by,at:Number(t.at)}});
+    Object.keys(d.posts).forEach(k=>{const p=d.posts[k];if(ok(k)&&PUB.threads[p.t])PUB.posts[k]={t:p.t,by:p.by,at:Number(p.at),body:String(p.body)}});
+    route();
+  }).catch(()=>{});
+}
+
 /* ---------- hidden admin panel: nothing links here, open it with #backstage ---------- */
 let pass='';
 function backstage(){
@@ -238,5 +306,6 @@ function redraw(){
   ids.forEach((i,n)=>{if(kept[n]!==null&&$('#'+i))$('#'+i).value=kept[n]});
   if(f&&ids.indexOf(f)>-1&&$('#'+f)){$('#'+f).focus();$('#'+f).setSelectionRange(at,at)}
 }
+if(!SHARED)loadPublished();
 if(SHARED){pull().then(()=>redraw());setInterval(()=>{if(!document.hidden)pull().then(c=>{if(c)redraw()})},20000)}
 })();
